@@ -1,16 +1,19 @@
-FROM php:8.3.36-alpine3.23 as base
+FROM php:8.4.28-alpine3.23 as base
 
 ARG SHLINK_VERSION=latest
 ENV SHLINK_VERSION ${SHLINK_VERSION}
 ARG SHLINK_RUNTIME=openswoole
 ENV SHLINK_RUNTIME ${SHLINK_RUNTIME}
-ENV OPENSWOOLE_VERSION 22.1.2
-ENV PDO_SQLSRV_VERSION 5.12.0
+ENV OPENSWOOLE_VERSION 26.2.0
+ENV PDO_SQLSRV_VERSION 5.13.3
 ENV MS_ODBC_DOWNLOAD 'b/9/f/b9f3cce4-3925-46d4-9f46-da08869c6486'
 ENV MS_ODBC_SQL_VERSION 18_18.1.1.1
 ENV LC_ALL "C"
 
 WORKDIR /etc/shlink
+
+# Pull in OS security fixes even if the pinned php base image is stale (SO-25021)
+RUN apk upgrade --no-cache
 
 # Install required PHP extensions
 RUN \
@@ -52,7 +55,8 @@ RUN apk add --no-cache git && \
         php composer.phar remove mezzio/mezzio-swoole --with-all-dependencies --update-no-dev --optimize-autoloader --no-progress --no-interaction ; \
     fi && \
     php composer.phar clear-cache && \
-    rm -r docker composer.* && \
+    # don't ship Jenkins' composer credentials (auth.json) in the final image (SO-25021)
+    rm -rf docker composer.* auth.json && \
     sed -i "s/%SHLINK_VERSION%/${SHLINK_VERSION}/g" config/autoload/app_options.global.php
 
 
