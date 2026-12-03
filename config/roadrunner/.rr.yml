@@ -32,6 +32,7 @@ jobs:
 logs:
   encoding: ${LOGS_FORMAT:-console}
   mode: production
+  level: info
   channels:
     http:
       mode: 'off' # Disable logging as Shlink handles it internally
@@ -40,4 +41,4 @@ logs:
       level: info
     jobs:
       encoding: ${LOGS_FORMAT:-console}
-      level: debug
+      level: info
