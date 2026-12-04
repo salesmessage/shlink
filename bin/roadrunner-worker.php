@@ -9,6 +9,7 @@ use Psr\Container\ContainerInterface;
 use Shlinkio\Shlink\Common\Middleware\RequestIdMiddleware;
 use Shlinkio\Shlink\EventDispatcher\RoadRunner\RoadRunnerTaskConsumerToListener;
 use Spiral\RoadRunner\Http\PSR7Worker;
+use Throwable;
 
 use function gc_collect_cycles;
 use function Shlinkio\Shlink\Config\env;
@@ -24,7 +25,21 @@ use function Shlinkio\Shlink\Config\env;
         $app = $container->get(Application::class);
         $worker = $container->get(PSR7Worker::class);
 
-        while ($req = $worker->waitRequest()) {
+        while (true) {
+            try {
+                $req = $worker->waitRequest();
+            } catch (Throwable) {
+                // The request reached the worker but could not be mapped to PSR-7, e.g. an HTTP/1.0 request
+                // without Host makes the URI 'http:///', which Diactoros rejects. Answer 400 instead of letting
+                // the exception kill the worker (SO-25643)
+                $worker->getHttpWorker()->respond(400);
+                continue;
+            }
+
+            if ($req === null) {
+                break;
+            }
+
             try {
                 $worker->respond($app->handle($req));
             } catch (Throwable $e) {
