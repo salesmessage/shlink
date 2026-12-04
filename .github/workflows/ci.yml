@@ -67,9 +67,13 @@ jobs:
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
           php-version: '8.5'
-          # The extensions of the production image (Dockerfile), except rdkafka: no test talks to Kafka
-          extensions: bcmath, calendar, curl, intl, mbstring, pdo, pdo_pgsql, pdo_sqlite, sockets, zip
+          # The extensions of the production image (Dockerfile). No test talks to Kafka, but the Kafka unit
+          # tests need ext-rdkafka's constants (RD_KAFKA_PARTITION_UA); keep its version in sync with RDKAFKA_VERSION
+          extensions: bcmath, calendar, curl, intl, mbstring, pdo, pdo_pgsql, pdo_sqlite, sockets, zip, rdkafka-6.0.5
           coverage: none
+        env:
+          RDKAFKA_LIBS: librdkafka-dev
+          fail-fast: true
 
       - name: Resolve composer cache directory
         id: composer-cache
