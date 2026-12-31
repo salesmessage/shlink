@@ -265,13 +265,25 @@ class ShortUrl extends AbstractEntity
             'title' => $this->title,
             'crawlable' => $this->crawlable,
             'forwardQuery' => $this->forwardQuery,
-            'visitsSummary' => $precalculatedSummary ?? VisitsSummary::fromTotalAndNonBots(
-                count($this->visits),
-                count($this->visits->matching(
-                    Criteria::create()->where(Criteria::expr()->eq('potentialBot', false)),
-                )),
-            ),
+            'visitsSummary' => $precalculatedSummary ?? $this->sumVisitsCounts(),
             'hasRedirectRules' => count($this->redirectRules) > 0,
         ];
+    }
+
+    /**
+     * This runs on every click, to publish the visit, so it must not count the visits themselves (SWR-27183).
+     * The counts have at most 101 slots for bots and 101 for the rest, however many visits there are.
+     */
+    private function sumVisitsCounts(): VisitsSummary
+    {
+        $total = 0;
+        $nonBots = 0;
+        foreach ($this->visitsCounts as $visitsCount) {
+            $count = (int) $visitsCount->count;
+            $total += $count;
+            $nonBots += $visitsCount->potentialBot ? 0 : $count;
+        }
+
+        return VisitsSummary::fromTotalAndNonBots($total, $nonBots);
     }
 }

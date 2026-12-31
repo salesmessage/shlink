@@ -42,6 +42,25 @@ class ResolveShortUrlTest extends ApiTestCase
         yield 'maxVisits reached' => [['maxVisits' => 1]];
     }
 
+    #[Test]
+    public function visitsSummaryIncludesEveryVisitWhenResolvedAndEdited(): void
+    {
+        $url = '/short-urls/def456';
+        $this->callShortUrl('def456', [
+            RequestOptions::HEADERS => [
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0.0.0 Safari/537.36',
+            ],
+        ]);
+
+        $fetchResp = $this->callApiWithKey(self::METHOD_GET, $url);
+        $editResp = $this->callApiWithKey(self::METHOD_PATCH, $url, [RequestOptions::JSON => ['title' => 'Edited']]);
+
+        // The fixtures have one visit from a bot and one from a person
+        $expected = ['total' => 3, 'nonBots' => 2, 'bots' => 1];
+        self::assertEquals($expected, $this->getJsonResponsePayload($fetchResp)['visitsSummary'] ?? null);
+        self::assertEquals($expected, $this->getJsonResponsePayload($editResp)['visitsSummary'] ?? null);
+    }
+
     #[Test, DataProviderExternal(ApiTestDataProviders::class, 'invalidUrlsProvider')]
     public function tryingToResolveInvalidUrlReturnsNotFoundError(
         string $shortCode,

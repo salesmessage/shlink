@@ -42,6 +42,24 @@ class CoreShortenerContractTest extends ApiTestCase
     }
 
     #[Test]
+    public function createWithFindIfExistsReturnsTheVisitsSummaryOfTheExistingShortUrl(): void
+    {
+        [, $created] = $this->createAsCore('https://core.test/visited', findIfExists: true);
+        $this->callShortUrl(self::shortCodeOf($created), [
+            RequestOptions::HEADERS => [
+                'Host' => self::DOMAIN,
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0.0.0 Safari/537.36',
+            ],
+        ]);
+
+        [, $found] = $this->createAsCore('https://core.test/visited', findIfExists: true);
+
+        self::assertSame(self::shortCodeOf($created), self::shortCodeOf($found));
+        self::assertEquals(['total' => 0, 'nonBots' => 0, 'bots' => 0], $created['visitsSummary'] ?? null);
+        self::assertEquals(['total' => 1, 'nonBots' => 1, 'bots' => 0], $found['visitsSummary'] ?? null);
+    }
+
+    #[Test]
     public function editAcceptsTheBodyCoreSends(): void
     {
         [, $created] = $this->createAsCore('https://core.test/before');
